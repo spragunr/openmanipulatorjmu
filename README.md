@@ -2,33 +2,71 @@
 
 Minimal-overhead controller for OpenCR + OpenManipulator-X using dynamixel_sdk.
 
-## Can it control a Dynamixel XM430?
+Fully AI coded. Use at your own risk.
 
-Yes — XM430 actuators speak DYNAMIXEL Protocol 2.0 and share the same core control-table registers used here (Torque Enable, Goal Position, Present Position, etc.). In practice, this library can control:
-- an OpenManipulator-X via OpenCR (typically `/dev/ttyACM0`)
-- a standalone XM430 via a USB-to-DYNAMIXEL adapter like U2D2 (typically `/dev/ttyUSB0`)
+## Installation
 
-Start with the example:
-- `examples/wiggle_xm430.py`
+Clone the repository and install it using pip:
 
-Notes:
-- Standalone XM430 setups require external power and the correct TTL/RS-485 wiring.
-- If your XM430 is not already in Position Control mode, call `set_operating_mode(3)` (Position) before commanding positions.
+```bash
+git clone https://github.com/spragunr/openmanipulatorjmu.git
+cd openmanipulatorjmu
+pip install .
+```
 
-## Can I control the arm and an XM430 through the same OpenCR board?
+Or install in editable mode for development:
 
-Yes, as long as:
-- the XM430 is wired onto the same DYNAMIXEL bus as the arm motors
-- it uses Protocol 2.0
-- it shares the same baud rate as the bus
-- it has a unique ID (does not conflict with the arm IDs)
+```bash
+pip install -e .
+```
 
-Example:
-- `examples/arm_and_xm430_same_opencr.py`
 
-## Debugging a blinking red LED
+## Usage
 
-On many XM/X-series DYNAMIXELs, a blinking red LED indicates a hardware alarm (voltage/overload/over-temp/etc.).
+This library provides a simple Python interface for controlling the OpenManipulator-X robot arm.
 
-This repo includes a helper that reads and decodes the motor's Hardware Error Status register:
-- `examples/read_hardware_errors.py --ids <id1> <id2> ...`
+Example usage:
+```python
+from openmanipulatorjmu import SimpleOpenManipulatorX
+import time
+
+# Auto-connect to the arm
+arm = SimpleOpenManipulatorX()
+if arm.connect():
+    # Move joints to home position
+    arm.go_home(2.0)
+    time.sleep(2.0)
+
+    # Open gripper
+    arm.open_gripper(1.0)
+    time.sleep(1.0)
+    
+    # Close gripper
+    arm.close_gripper(1.0)
+    time.sleep(1.0)
+
+    arm.close()
+```
+
+See the `examples/` directory for complete scripts.
+
+## Extra Features
+
+### Additional Dynamixel Support
+
+This library can also control standalone XM430 actuators or handle setups where an extra XM430 is added to the same bus as the arm (e.g., a 5th DoF or a mobile base wheel).
+
+See `examples/wiggle_xm430.py` for standalone usage, or `examples/arm_and_xm430_same_opencr.py` for mixed usage.
+
+### Debugging Hardware Errors
+
+If you see a blinking red LED on your motors (indicating a hardware alarm), you can read the error status programmatically:
+
+```python
+# Check for errors on all connected joints
+errors = arm.get_hardware_errors()
+for motor_id, error_list in errors.items():
+    if error_list:
+        print(f"Motor {motor_id} errors: {error_list}")
+```
+
