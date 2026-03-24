@@ -379,6 +379,7 @@ class SimpleOpenManipulatorX:
         tol_deg: float = 2.0,
         duration_s: Optional[float] = None,
         rate_hz: float = 50.0,
+        _start_degrees: Optional[Sequence[float]] = None,
     ) -> None:
         """
         Command joints to target angles in degrees, using SyncWrite.
@@ -401,7 +402,7 @@ class SimpleOpenManipulatorX:
             if rate_hz <= 0:
                 raise ValueError("rate_hz must be > 0")
 
-            start_deg = self.read_degrees()
+            start_deg = list(_start_degrees) if _start_degrees is not None else self.read_degrees()
             steps = max(1, int(round(dur * rate_hz)))
             dt = 1.0 / rate_hz
             for i in range(1, steps + 1):
@@ -479,6 +480,7 @@ class SimpleOpenManipulatorX:
             raise ValueError(f"Unknown IDs (not discovered): {unknown}")
 
         pose = self.read_degrees()
+        start_deg = list(pose)  # snapshot before patching
         for dxl_id, deg in targets_deg.items():
             pose[id_to_index[dxl_id]] = float(deg)
 
@@ -488,6 +490,7 @@ class SimpleOpenManipulatorX:
             tol_deg=tol_deg,
             duration_s=duration_s,
             rate_hz=rate_hz,
+            _start_degrees=start_deg,
         )
 
     def read_degrees(self) -> List[float]:
